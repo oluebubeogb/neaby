@@ -57,6 +57,8 @@ class PresentCommerce
             'note' => $o->note,
             'tracking_note' => $o->tracking_note,
             'cancel_reason' => $o->cancel_reason,
+            // Thread with the auto "order placed" message (buyer ↔ vendor).
+            'chat_url' => $o->conversation_id ? route('messages.show', $o->conversation_id) : null,
             'seller_whatsapp' => $o->payment_status === 'off_platform' ? ($o->store?->whatsapp ?: null) : null,
             'buyer' => $o->buyer ? ['name' => $o->buyer->name, 'username' => $o->buyer->username] : null,
             'next' => Order::TRANSITIONS[$o->status] ?? [],

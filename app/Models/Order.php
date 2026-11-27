@@ -51,6 +51,11 @@ class Order extends Model
         return $this->hasMany(Refund::class);
     }
 
+    public function conversation()
+    {
+        return $this->belongsTo(Conversation::class);
+    }
+
     public function transaction()
     {
         return $this->belongsTo(PaymentTransaction::class, 'payment_transaction_id');

@@ -57,7 +57,8 @@ class BuyerSellerPaymentsToggleTest extends TestCase
 
         $res = $this->post(route('checkout.place'), $this->checkout + ['use_wallet' => 1]);
         $order = Order::query()->firstOrFail();
-        $res->assertRedirect(route('orders.show', $order));
+        // Single vendor → straight into the chat that already holds the auto order message.
+        $res->assertRedirect(route('messages.show', $order->conversation_id));
 
         $this->assertSame('placed', $order->status);
         $this->assertSame('off_platform', $order->payment_status);

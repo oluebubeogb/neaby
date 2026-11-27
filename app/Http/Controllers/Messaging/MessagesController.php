@@ -48,7 +48,7 @@ class MessagesController extends Controller
             'active' => $conversation ? [
                 'id' => $conversation->id,
                 'other' => Chat::person($conversation->other($me)?->loadMissing('store')),
-                'context' => Chat::context($conversation),
+                'context' => Chat::context($conversation, $me),
             ] : null,
             'draft' => $request->query('draft'),
             'limits' => [

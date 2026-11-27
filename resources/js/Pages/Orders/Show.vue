@@ -12,7 +12,8 @@ function cancel() {
     if (reason === null) return;
     router.post(route('orders.cancel', props.order.id), { reason }, { preserveScroll: true });
 }
-const messageSeller = () => router.post(route('messages.start'), { store: props.order.store?.id, draft: `Hi! I just placed order #${props.order.number} (${props.order.total}) on neaby. How would you like me to pay?` });
+// The order was already SENT to the seller as an automatic chat message; this just opens that thread (no draft).
+const messageSeller = () => (props.order.chat_url ? router.visit(props.order.chat_url) : router.post(route('messages.start'), { store: props.order.store?.id }));
 const whatsapp = () => waLink(props.order.seller_whatsapp, `Hi! I just placed order #${props.order.number} (${props.order.total}) on neaby. How would you like me to pay?`);
 const confirmReceipt = () => confirm('Confirm you received this order?') && router.post(route('orders.confirm', props.order.id), {}, { preserveScroll: true });
 </script>
@@ -39,9 +40,9 @@ const confirmReceipt = () => confirm('Confirm you received this order?') && rout
                 </section>
                 <section v-if="order.off_platform && !seller && order.status !== 'cancelled'" class="surface border border-amber-200 bg-amber-50/70 p-5 text-sm text-amber-900">
                     <h2 class="flex items-center gap-2 font-display text-base font-bold"><HandCoins :size="18" /> Pay {{ order.store?.name || 'the seller' }} directly</h2>
-                    <p class="mt-1 text-amber-900/80">neaby doesn’t take payment for this order. Message the seller to agree how and when to pay ({{ order.total }}) and how you’ll get your item. The seller updates the order here once it’s on its way.</p>
+                    <p class="mt-1 text-amber-900/80">neaby doesn’t take payment for this order.<template v-if="order.chat_url"> We’ve sent your order to the seller in chat.</template> Agree there how and when to pay ({{ order.total }}) and how you’ll get your item. The seller updates the order here once it’s on its way.</p>
                     <div class="mt-3 flex flex-wrap gap-2">
-                        <button class="btn-primary btn-sm" @click="messageSeller"><MessageCircle :size="15" /> Message seller</button>
+                        <button class="btn-primary btn-sm" @click="messageSeller"><MessageCircle :size="15" /> Chat with seller</button>
                         <a v-if="whatsapp()" :href="whatsapp()" target="_blank" rel="noopener" class="btn-ghost btn-sm">WhatsApp</a>
                     </div>
                     <p class="mt-2 text-xs text-amber-900/70">Tip: only pay once you’ve agreed the details, and never share card PINs or OTPs.</p>
@@ -71,6 +72,7 @@ const confirmReceipt = () => confirm('Confirm you received this order?') && rout
                 </section>
                 <div v-if="!seller" class="grid gap-2">
                     <a v-if="payUrl" :href="payUrl" class="btn-primary"><CreditCard :size="16" /> Complete payment</a>
+                    <Link v-if="order.chat_url && !order.off_platform" :href="order.chat_url" class="btn-primary"><MessageCircle :size="16" /> Chat with seller</Link>
                     <button v-if="canConfirm" class="btn-dark" @click="confirmReceipt"><CheckCircle2 :size="16" /> I received it</button>
                     <button v-if="canCancel" class="btn-ghost text-red-600" @click="cancel"><XCircle :size="16" /> Cancel order</button>
                 </div>

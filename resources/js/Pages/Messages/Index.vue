@@ -1,7 +1,7 @@
 <script setup>
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { ArrowLeft, Expand, ImagePlus, Loader2, MessageCircle, Mic, Phone, PhoneMissed, Send, Square, Trash2, X } from 'lucide-vue-next';
+import { ArrowLeft, Bot, CheckCheck, Expand, ImagePlus, Loader2, MessageCircle, Mic, Phone, PhoneMissed, ReceiptText, Send, Square, Trash2, X } from 'lucide-vue-next';
 import AppShell from '@/Layouts/AppShell.vue';
 import SeoHead from '@/Components/SeoHead.vue';
 import Avatar from '@/Components/Avatar.vue';
@@ -346,6 +346,32 @@ const imgStyle = (m) => {
                         <div v-if="m.divider" class="my-3 text-center text-[11px] font-bold uppercase tracking-[.14em] text-ink-400">{{ m.label }}</div>
                         <div v-else-if="m.type === 'call'" class="my-2 flex justify-center">
                             <span class="inline-flex items-center gap-1.5 rounded-full bg-ink-100 px-3 py-1 text-xs text-ink-600"><component :is="/miss|declin|no answer/i.test(m.body || '') ? PhoneMissed : Phone" :size="13" /> {{ m.body || 'Voice call' }} · {{ time(m.at) }}</span>
+                        </div>
+                        <!-- Automatic order message: SENT by neaby on the buyer's behalf when the order was placed -->
+                        <div v-else-if="m.type === 'order'" class="mb-2 flex" :class="m.mine ? 'justify-end' : 'justify-start'">
+                            <div class="w-[85%] max-w-sm overflow-hidden rounded-2xl border bg-white text-[13.5px] shadow-soft" :class="m.mine ? 'rounded-br-md border-brand-200' : 'rounded-bl-md border-ink-200'">
+                                <div class="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-white" :class="m.mine ? 'bg-brand-500' : 'bg-ink-900'">
+                                    <Bot :size="13" /> Auto message · {{ m.mine ? 'sent for you' : 'new order' }}
+                                </div>
+                                <div class="min-w-0 px-3 pb-2.5 pt-2">
+                                    <div class="flex items-center gap-1.5 font-display text-[15px] font-bold text-ink-900"><ReceiptText :size="16" class="text-brand-600" /> Order #{{ m.meta.number }}</div>
+                                    <ul class="mt-1.5 grid min-w-0 grid-cols-1 gap-0.5 text-ink-700">
+                                        <li v-for="(i, k) in m.meta.items || []" :key="k" class="flex min-w-0 gap-2">
+                                            <span class="min-w-0 flex-1 truncate">{{ i.quantity }} × {{ i.title }}<span v-if="i.options" class="text-ink-400"> · {{ Object.values(i.options).join(', ') }}</span></span>
+                                            <span class="shrink-0 tabular-nums text-ink-500">{{ i.line_total }}</span>
+                                        </li>
+                                    </ul>
+                                    <div class="mt-2 flex justify-between border-t border-ink-100 pt-1.5 font-semibold text-ink-900"><span>Total</span><span class="tabular-nums">{{ m.meta.total }}</span></div>
+                                    <div class="mt-1 text-xs text-ink-500">
+                                        {{ m.meta.method === 'pickup' ? 'Pickup' : 'Delivery' }}<template v-if="m.meta.method !== 'pickup' && (m.meta.city || m.meta.state)"> to {{ [m.meta.city, m.meta.state].filter(Boolean).join(', ') }}</template>
+                                        · {{ m.meta.payment === 'off_platform' ? 'Pay the seller directly' : 'Paid on neaby' }}
+                                    </div>
+                                    <Link v-if="m.order_url" :href="m.order_url" class="btn-sm btn-ghost mt-2 w-full">View order</Link>
+                                    <div class="mt-1.5 flex items-center justify-end gap-1 text-[10.5px] text-ink-400">
+                                        {{ time(m.at) }}<template v-if="m.mine"> · <CheckCheck :size="12" class="text-brand-600" /> Sent</template>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                         <div v-else class="flex" :class="[m.mine ? 'justify-end' : 'justify-start', m.tail ? 'mb-2' : 'mb-0.5']">
                             <div

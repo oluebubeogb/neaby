@@ -13,6 +13,7 @@ use App\Models\ProductEvent;
 use App\Models\Refund;
 use App\Models\User;
 use App\Notifications\NeabyNotice;
+use App\Services\Messaging\OrderChat;
 use App\Services\Payments\PaymentManager;
 use App\Services\Payments\PaymentService;
 use App\Services\Wallet\WalletService;
@@ -254,6 +255,7 @@ class CheckoutService
             foreach ($order->items as $item) {
                 ProductEvent::create(['type' => 'purchase', 'product_id' => $item->product_id, 'store_id' => $order->store_id, 'user_id' => $order->buyer_id, 'meta' => ['qty' => $item->quantity, 'payment' => 'off_platform']]);
             }
+            app(OrderChat::class)->post($order);
             AuditLog::create(['actor_id' => $user->id, 'action' => 'order.placed_off_platform', 'subject_type' => Order::class, 'subject_id' => $order->id,
                 'meta' => ['total_minor' => (int) $order->total_minor]]);
             Notify::send($order->seller, new NeabyNotice(
@@ -270,7 +272,11 @@ class CheckoutService
             $cart->items()->whereIn('product_id', $orders->flatMap(fn ($o) => $o->items->pluck('product_id'))->filter())->delete();
         }
 
-        $url = $orders->count() === 1 ? route('orders.show', $orders->first()) : route('orders.index');
+        // One vendor → straight into the chat with them (the order message is already there).
+        $first = $orders->first()->fresh();
+        $url = $orders->count() === 1
+            ? ($first->conversation_id ? route('messages.show', $first->conversation_id) : route('orders.show', $first))
+            : route('orders.index');
 
         return ['orders' => $orders, 'checkout_url' => $url, 'wallet_minor' => 0, 'paid' => false, 'direct' => true];
     }
@@ -365,6 +371,7 @@ class CheckoutService
                 "New order {$order->number}",
                 Present::money($order->total_minor).' paid · '.$order->items->sum('quantity').' item(s). '.($order->delivery_method === 'pickup' ? 'Buyer will pick up.' : 'Deliver to '.$order->city.'.'),
                 route('sell.orders.show', $order), 'order'));
+            app(OrderChat::class)->post($order);
             Notify::send($order->buyer, new NeabyNotice(
                 "Order {$order->number} confirmed",
                 'Payment received. '.$order->store?->name.' will update you as your order moves.',

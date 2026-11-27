@@ -162,7 +162,9 @@ class CartController extends Controller
 
         // Off-platform (default): order placed, the buyer pays the seller directly.
         if (! empty($result['direct'])) {
-            return redirect($result['checkout_url'])->with('success', 'Order placed — now message the seller to arrange payment. neaby doesn’t charge you for this order.');
+            return redirect($result['checkout_url'])->with('success', $result['orders']->count() > 1
+                ? 'Orders placed — we sent each seller your order in chat. Arrange payment with them directly.'
+                : 'Order placed — we sent the seller your order. Arrange payment here in the chat.');
         }
 
         // Paid in full from the wallet: no gateway hop.
