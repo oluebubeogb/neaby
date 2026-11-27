@@ -81,7 +81,7 @@ const submit = () => form.transform((d) => ({ ...d, use_wallet: d.use_wallet ? 1
                 <!-- Off-platform: no payment step on neaby -->
                 <div v-if="!payOnPlatform" class="mt-4 rounded-2xl border border-amber-200 bg-amber-50/70 p-3 text-sm text-amber-900">
                     <div class="flex items-center gap-2 font-semibold"><HandCoins :size="17" /> You’ll pay the seller directly</div>
-                    <p class="mt-1 text-amber-900/80">neaby doesn’t charge you for this order. After you place it, message the seller to agree payment and delivery — most sellers source your item once they’re paid.</p>
+                    <p class="mt-1 text-amber-900/80">neaby doesn’t charge you for this order. After you place it, message the seller to agree payment and delivery.</p>
                 </div>
 
                 <p v-for="(e, k) in form.errors" v-show="!['contact_name','contact_phone','address','city','state'].includes(k)" :key="k" class="mt-2 text-xs text-red-600">{{ e }}</p>
