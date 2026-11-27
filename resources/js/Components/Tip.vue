@@ -1,5 +1,11 @@
 <script setup>
-/** Hover / focus label. Wrap any icon-only control: <Tip label="Share"><button…/></Tip> */
+/**
+ * Hover / focus label. Wrap any icon-only control: <Tip label="Share"><button…/></Tip>
+ * The label is display:none until shown (not just opacity-0): an invisible but laid-out
+ * label near the right edge widened the page on phones (blank strip on the right, and a
+ * wider layout viewport that pushed the fixed bottom nav off-screen). Touch screens never
+ * show it (no hover; a tap would otherwise leave it stuck open).
+ */
 const props = defineProps({
     label: { type: String, required: true },
     side: { type: String, default: 'top' }, // top | bottom | left | right
@@ -19,7 +25,7 @@ const pos = {
         <slot />
         <span
             role="tooltip"
-            class="pointer-events-none absolute z-50 rounded-lg px-2.5 py-1 text-[11.5px] font-semibold leading-snug opacity-0 shadow-lift backdrop-blur transition duration-150 group-hover/tip:opacity-100 group-focus-within/tip:opacity-100"
+            class="pointer-events-none absolute z-50 hidden rounded-lg px-2.5 py-1 text-[11.5px] font-semibold leading-snug shadow-lift backdrop-blur group-focus-within/tip:block [@media(hover:hover)]:group-hover/tip:block [@media(hover:none)]:!hidden"
             :class="[pos[side], wide ? 'w-56 whitespace-normal text-left font-medium' : 'whitespace-nowrap', dark ? 'bg-white/95 text-ink-900' : 'bg-ink-900/90 text-white']"
         >{{ label }}</span>
     </span>

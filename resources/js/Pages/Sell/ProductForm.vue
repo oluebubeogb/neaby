@@ -298,7 +298,7 @@ const reviewNote = computed(() => props.product?.status === 'rejected' && props.
                         <InputError :message="form.errors.options_text" />
                     </div>
                     <div class="space-y-2 rounded-2xl bg-ink-50 p-3">
-                        <label class="flex items-center gap-2 text-sm font-medium"><input v-model="form.checkout_enabled" type="checkbox" class="rounded text-brand-600" /> Buyers can pay on neaby</label>
+                        <label class="flex items-center gap-2 text-sm font-medium"><input v-model="form.checkout_enabled" type="checkbox" class="rounded text-brand-600" /> {{ $page.props.features?.payOnPlatform ? 'Buyers can pay on neaby' : 'Buyers can order on neaby (they pay you directly)' }}</label>
                         <label class="flex items-center gap-2 text-sm font-medium"><input v-model="form.pickup_available" type="checkbox" class="rounded text-brand-600" /> Pickup available</label>
                         <div>
                             <label class="label" for="delivery_fee">Delivery fee ₦ <span class="font-normal text-ink-400">(blank = free / arranged)</span></label>

@@ -12,6 +12,7 @@ use App\Support\Present;
 use App\Support\Seo;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use App\Support\Settings;
 use Inertia\Inertia;
 
 class CartController extends Controller
@@ -134,7 +135,9 @@ class CartController extends Controller
             'defaults' => ['contact_name' => $u->name, 'contact_phone' => $u->store?->whatsapp ?? '', 'city' => $u->store?->city ?? '', 'state' => $u->store?->state ?? ''],
             'states' => NigeriaStates::all(),
             'provider' => config('payments.default'),
-            'wallet' => config('neaby.wallet.enabled', true) ? [
+            // OFF (default): no payment step — the buyer pays the seller directly.
+            'payOnPlatform' => $onPlatform = Settings::buyerSellerPaymentsOnPlatform(),
+            'wallet' => $onPlatform && config('neaby.wallet.enabled', true) ? [
                 'available_minor' => ($w = app(WalletService::class)->for($u))->available(),
                 'available' => Present::money($w->available()),
             ] : null,
@@ -156,6 +159,11 @@ class CartController extends Controller
             'use_wallet' => ['nullable', 'boolean'],
         ]);
         $result = $this->checkout->placeOrders($request->user(), $data);
+
+        // Off-platform (default): order placed, the buyer pays the seller directly.
+        if (! empty($result['direct'])) {
+            return redirect($result['checkout_url'])->with('success', 'Order placed — now message the seller to arrange payment. neaby doesn’t charge you for this order.');
+        }
 
         // Paid in full from the wallet: no gateway hop.
         if ($result['paid']) {

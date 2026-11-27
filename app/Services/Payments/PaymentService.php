@@ -36,6 +36,11 @@ class PaymentService
     /** @return array{transaction: PaymentTransaction, checkout_url: string} */
     public function start(User $user, string $purpose, int $amountMinor, string $description, array $meta = [], ?string $reference = null): array
     {
+        // Buyer → seller item payments only run on neaby when an admin has switched them on.
+        // (Payments already in flight still complete; platform fees are never blocked.)
+        if ($purpose === 'order' && ! \App\Support\Settings::buyerSellerPaymentsOnPlatform()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['payment' => 'Item payments are arranged directly with the seller right now.']);
+        }
         $provider = $this->payments->provider();
         $reference ??= self::newReference($purpose);
 

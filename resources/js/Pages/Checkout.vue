@@ -2,11 +2,11 @@
 import { useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
-import { Lock, Store, Truck, Wallet } from 'lucide-vue-next';
+import { HandCoins, Lock, MessageCircle, Store, Truck, Wallet } from 'lucide-vue-next';
 import AppShell from '@/Layouts/AppShell.vue';
 import SeoHead from '@/Components/SeoHead.vue';
 
-const props = defineProps({ cart: Object, defaults: Object, states: Array, provider: String, wallet: Object, seo: Object });
+const props = defineProps({ cart: Object, defaults: Object, states: Array, provider: String, payOnPlatform: { type: Boolean, default: true }, wallet: Object, seo: Object });
 const form = useForm({ delivery_method: 'delivery', contact_name: props.defaults.contact_name || '', contact_phone: props.defaults.contact_phone || '', address: '', city: props.defaults.city || '', state: props.defaults.state || '', note: '', use_wallet: (props.wallet?.available_minor || 0) > 0 });
 const total = computed(() => (form.delivery_method === 'pickup' ? props.cart.total_pickup : props.cart.total_delivery));
 const totalMinor = computed(() => (form.delivery_method === 'pickup' ? props.cart.total_pickup_minor : props.cart.total_delivery_minor));
@@ -17,6 +17,7 @@ const walletPart = computed(() => (form.use_wallet ? Math.min(props.wallet?.avai
 const remainder = computed(() => totalMinor.value - walletPart.value);
 const gateway = computed(() => (props.provider === 'fake' ? 'test checkout' : 'Monnify'));
 const payLabel = computed(() => {
+    if (!props.payOnPlatform) return 'Place order';
     if (walletPart.value > 0 && remainder.value === 0) return `Pay ${money(walletPart.value)} from wallet`;
     if (walletPart.value > 0) return `Pay ${money(remainder.value)} + ${money(walletPart.value)} wallet`;
     return `Pay ${total.value}`;
@@ -27,7 +28,7 @@ const submit = () => form.transform((d) => ({ ...d, use_wallet: d.use_wallet ? 1
 <template>
     <SeoHead :seo="seo" />
     <AppShell title="Checkout" :back="route('cart.index')">
-        <form class="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[1fr_340px]" @submit.prevent="submit">
+        <form class="mx-auto grid max-w-5xl grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]" @submit.prevent="submit">
             <div class="grid gap-4">
                 <section class="surface p-5">
                     <h2 class="section-title mb-3">How do you want it?</h2>
@@ -77,9 +78,16 @@ const submit = () => form.transform((d) => ({ ...d, use_wallet: d.use_wallet ? 1
                     <Link v-else-if="wallet.available_minor <= 0" :href="route('wallet.index')" class="mt-1 block text-xs font-semibold text-brand-700 hover:underline">Fund wallet</Link>
                 </div>
 
+                <!-- Off-platform: no payment step on neaby -->
+                <div v-if="!payOnPlatform" class="mt-4 rounded-2xl border border-amber-200 bg-amber-50/70 p-3 text-sm text-amber-900">
+                    <div class="flex items-center gap-2 font-semibold"><HandCoins :size="17" /> You’ll pay the seller directly</div>
+                    <p class="mt-1 text-amber-900/80">neaby doesn’t charge you for this order. After you place it, message the seller to agree payment and delivery — most sellers source your item once they’re paid.</p>
+                </div>
+
                 <p v-for="(e, k) in form.errors" v-show="!['contact_name','contact_phone','address','city','state'].includes(k)" :key="k" class="mt-2 text-xs text-red-600">{{ e }}</p>
-                <button class="btn-primary btn-lg mt-4 w-full" :disabled="form.processing"><Lock :size="16" /> {{ payLabel }}</button>
-                <p class="hint mt-2">
+                <button class="btn-primary btn-lg mt-4 w-full" :disabled="form.processing"><MessageCircle v-if="!payOnPlatform" :size="16" /><Lock v-else :size="16" /> {{ payLabel }}</button>
+                <p v-if="!payOnPlatform" class="hint mt-2">Nothing is charged now. Only pay once you and the seller have agreed — never share card PINs or OTPs.</p>
+                <p v-else class="hint mt-2">
                     <template v-if="remainder === 0 && walletPart > 0">Paid instantly from your neaby wallet.</template>
                     <template v-else-if="provider === 'fake'">Test mode — no real money moves.</template>
                     <template v-else>You’ll pay {{ walletPart ? 'the rest ' : '' }}securely via {{ gateway }} — card, bank transfer or USSD.<template v-if="walletPart"> Your wallet is only charged once that payment goes through.</template></template>

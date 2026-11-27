@@ -6,10 +6,12 @@ use Illuminate\Database\Eloquent\Model;
 
 class Order extends Model
 {
-    public const STATUSES = ['pending_payment', 'paid', 'processing', 'shipped', 'ready_for_pickup', 'delivered', 'completed', 'cancelled', 'payment_failed', 'refunded'];
+    public const STATUSES = ['pending_payment', 'placed', 'paid', 'processing', 'shipped', 'ready_for_pickup', 'delivered', 'completed', 'cancelled', 'payment_failed', 'refunded'];
 
     /** Seller-driven fulfilment transitions. */
     public const TRANSITIONS = [
+        // Off-platform order: the seller confirms (once paid directly) by moving it to processing.
+        'placed' => ['processing', 'cancelled'],
         'paid' => ['processing', 'cancelled'],
         'processing' => ['shipped', 'ready_for_pickup', 'cancelled'],
         'shipped' => ['delivered'],
@@ -52,6 +54,12 @@ class Order extends Model
     public function transaction()
     {
         return $this->belongsTo(PaymentTransaction::class, 'payment_transaction_id');
+    }
+
+    /** Payment for this order is arranged between buyer and seller, outside neaby. */
+    public function isOffPlatform(): bool
+    {
+        return $this->payment_status === 'off_platform';
     }
 
     public function canTransitionTo(string $status): bool

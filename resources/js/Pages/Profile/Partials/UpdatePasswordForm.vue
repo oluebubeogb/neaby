@@ -29,10 +29,10 @@ const updatePassword = () => {
 <template>
     <section>
         <h2 class="font-display text-base font-bold">Password</h2>
-        <p class="mt-1 text-sm text-ink-500">Use a long, unique password to keep your store safe.</p>
+        <p class="mt-1 text-sm text-ink-500">{{ $page.props.auth.user?.has_password === false ? 'You sign in with Google. Add a password to also sign in with your email.' : 'Use a long, unique password to keep your store safe.' }}</p>
 
         <form class="mt-6 space-y-5" @submit.prevent="updatePassword">
-            <div>
+            <div v-if="$page.props.auth.user?.has_password !== false">
                 <label class="label" for="current_password">Current password</label>
                 <PasswordInput id="current_password" ref="currentPasswordInput" v-model="form.current_password" autocomplete="current-password" />
                 <InputError :message="form.errors.current_password" />

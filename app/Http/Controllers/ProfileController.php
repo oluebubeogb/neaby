@@ -111,7 +111,8 @@ class ProfileController extends Controller
     {
         $user = $request->user();
         $request->validate([
-            'password' => ['required', 'current_password'],
+            // Google-only accounts (no password yet) confirm with their email + the emailed link.
+            'password' => filled($user->getAuthPassword()) ? ['required', 'current_password'] : ['nullable'],
             'confirm_email' => ['required', 'string', function ($attr, $value, $fail) use ($user) {
                 if (strtolower(trim((string) $value)) !== strtolower($user->email)) {
                     $fail('Type your account email exactly to confirm.');

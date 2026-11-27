@@ -42,6 +42,9 @@ class HandleInertiaRequests extends Middleware
             'entitlements' => fn () => $request->user() ? app(\App\Services\Membership\Entitlements::class)->keys($request->user()) : [],
             'features' => [
                 'checkout' => (bool) config('neaby.checkout.enabled'),
+                // Admin toggle (default OFF): item purchases are paid to the seller directly, outside neaby.
+                'googleAuth' => \App\Http\Controllers\Auth\GoogleController::enabled(),
+                'payOnPlatform' => fn () => \App\Support\Settings::buyerSellerPaymentsOnPlatform(),
                 'sponsored' => (bool) config('neaby.sponsored.enabled'),
                 'wallet' => (bool) config('neaby.wallet.enabled', true),
                 'sandbox' => fn () => app(\App\Services\Payments\PaymentManager::class)->provider()->name() === 'fake',

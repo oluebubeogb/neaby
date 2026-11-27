@@ -18,6 +18,7 @@ use App\Services\Membership\MembershipService;
 use App\Support\Present;
 use App\Support\PresentCommerce;
 use App\Support\Seo;
+use App\Support\Settings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -26,6 +27,29 @@ use Inertia\Inertia;
 /** Admin: memberships, analytics, refunds, sponsored placements. */
 class CommerceController extends Controller
 {
+    /** Platform payment switches (blueprint 18.2 payment boundary). */
+    public function payments()
+    {
+        $seo = Seo::make('Payments', index: false);
+
+        return Inertia::render('Admin/Payments', [
+            'buyerSellerOnPlatform' => Settings::buyerSellerPaymentsOnPlatform(),
+            'provider' => config('payments.default'),
+            'seo' => $seo,
+        ])->withViewData(['seo' => $seo]);
+    }
+
+    public function updatePayments(Request $request)
+    {
+        $data = $request->validate(['buyer_seller_on_platform' => ['required', 'boolean']]);
+        $on = (bool) $data['buyer_seller_on_platform'];
+        Settings::set(Settings::BUYER_SELLER_PAYMENTS, $on, $request->user());
+
+        return back()->with('success', $on
+            ? 'Buyer–seller payments now run on neaby (checkout, wallet, refunds).'
+            : 'Buyer–seller payments are off — buyers place orders and pay sellers directly.');
+    }
+
     public function plans()
     {
         $seo = Seo::make('Plans', index: false);

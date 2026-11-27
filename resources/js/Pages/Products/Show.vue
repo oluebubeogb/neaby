@@ -165,8 +165,11 @@ const statusTone = { draft: 'bg-ink-100 text-ink-700', pending: 'bg-amber-100 te
                         <span v-if="product.delivery_fee" class="inline-flex items-center gap-1.5"><Truck :size="15" /> Delivery {{ product.delivery_fee }}</span>
                         <span v-else class="inline-flex items-center gap-1.5"><Truck :size="15" /> Delivery fee set at checkout</span>
                         <span v-if="product.pickup_available" class="inline-flex items-center gap-1.5"><Store :size="15" /> Pickup available</span>
-                        <Tip label="Pay securely on neaby. Stock is held for you while you pay." wide class="ml-auto">
+                        <Tip v-if="$page.props.features?.payOnPlatform" label="Pay securely on neaby. Stock is held for you while you pay." wide class="ml-auto">
                             <span tabindex="0" class="inline-flex cursor-help items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-brand-700"><ShieldCheck :size="13" /> Secure <Info :size="12" class="opacity-70" /></span>
+                        </Tip>
+                        <Tip v-else label="Order on neaby, then pay the seller directly — agree how in chat. neaby doesn’t take payment for items." wide class="ml-auto">
+                            <span tabindex="0" class="inline-flex cursor-help items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-amber-800"><Info :size="12" class="opacity-70" /> Pay seller directly</span>
                         </Tip>
                     </div>
                     <OptionPicker v-if="productOptions.length" v-model="chosen" :options="productOptions" :error="optionError" class="mt-4" />

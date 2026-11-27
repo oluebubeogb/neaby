@@ -11,7 +11,7 @@ use App\Models\MembershipPlan;
 class PresentCommerce
 {
     public const ORDER_LABELS = [
-        'pending_payment' => 'Awaiting payment', 'paid' => 'Paid', 'processing' => 'Processing',
+        'pending_payment' => 'Awaiting payment', 'placed' => 'Placed · pay seller directly', 'paid' => 'Paid', 'processing' => 'Processing',
         'shipped' => 'Shipped', 'ready_for_pickup' => 'Ready for pickup', 'delivered' => 'Delivered',
         'completed' => 'Completed', 'cancelled' => 'Cancelled', 'payment_failed' => 'Payment failed', 'refunded' => 'Refunded',
     ];
@@ -25,6 +25,7 @@ class PresentCommerce
             'status' => $o->status,
             'status_label' => self::ORDER_LABELS[$o->status] ?? $o->status,
             'payment_status' => $o->payment_status,
+            'off_platform' => $o->payment_status === 'off_platform',
             'total' => Present::money($o->total_minor),
             'subtotal' => Present::money($o->subtotal_minor),
             'delivery' => Present::money($o->delivery_minor),
@@ -32,7 +33,7 @@ class PresentCommerce
             'items_count' => (int) $o->items->sum('quantity'),
             'first_item' => $o->items->first()?->title,
             'image' => $o->items->first()?->image_path ? Present::imageUrl($o->items->first()->image_path) : null,
-            'store' => $o->store ? ['name' => $o->store->name, 'slug' => $o->store->slug] : null,
+            'store' => $o->store ? ['id' => $o->store->id, 'name' => $o->store->name, 'slug' => $o->store->slug] : null,
             'created_at' => $o->created_at?->format('j M Y, g:ia'),
             'created_ago' => $o->created_at?->diffForHumans(),
         ];
@@ -56,6 +57,7 @@ class PresentCommerce
             'note' => $o->note,
             'tracking_note' => $o->tracking_note,
             'cancel_reason' => $o->cancel_reason,
+            'seller_whatsapp' => $o->payment_status === 'off_platform' ? ($o->store?->whatsapp ?: null) : null,
             'buyer' => $o->buyer ? ['name' => $o->buyer->name, 'username' => $o->buyer->username] : null,
             'next' => Order::TRANSITIONS[$o->status] ?? [],
             'refunds' => $o->refunds->map(fn ($r) => ['amount' => Present::money($r->amount_minor), 'status' => $r->status, 'reason' => $r->reason, 'at' => $r->created_at?->format('j M Y')])->values(),

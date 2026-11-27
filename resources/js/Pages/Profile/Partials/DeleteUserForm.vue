@@ -47,14 +47,14 @@ const close = () => {
                     <input id="delete_email" v-model="form.confirm_email" type="email" class="input" autocomplete="off" :placeholder="email" />
                     <InputError :message="form.errors.confirm_email" />
                 </div>
-                <div class="mt-3">
+                <div v-if="$page.props.auth.user?.has_password !== false" class="mt-3">
                     <label for="delete_password" class="sr-only">Password</label>
                     <PasswordInput id="delete_password" ref="passwordInput" v-model="form.password" placeholder="Password" @keyup.enter="deleteUser" />
                     <InputError :message="form.errors.password" />
                 </div>
                 <div class="mt-6 flex justify-end gap-2">
                     <button class="btn-ghost" @click="close">Cancel</button>
-                    <button class="btn-danger" :disabled="form.processing || !matches || !form.password" @click="deleteUser">Email me the link</button>
+                    <button class="btn-danger" :disabled="form.processing || !matches || (!form.password && $page.props.auth.user?.has_password !== false)" @click="deleteUser">Email me the link</button>
                 </div>
             </div>
         </Modal>

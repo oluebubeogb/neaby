@@ -1,6 +1,7 @@
 <script setup>
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AuthLayout from '@/Layouts/AuthLayout.vue';
+import GoogleButton from '@/Components/GoogleButton.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import InputError from '@/Components/InputError.vue';
 import PasswordInput from '@/Components/PasswordInput.vue';
@@ -15,6 +16,8 @@ const submit = () => form.post(route('login'), { onFinish: () => form.reset('pas
     <Head title="Sign in" />
     <AuthLayout title="Welcome back" subtitle="Sign in to manage your store and listings.">
         <div v-if="status" class="mb-4 rounded-2xl bg-brand-50 px-4 py-3 text-sm font-medium text-brand-800">{{ status }}</div>
+
+        <GoogleButton />
 
         <form class="space-y-4" @submit.prevent="submit">
             <div>

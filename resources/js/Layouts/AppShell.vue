@@ -7,7 +7,7 @@
  */
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, defineAsyncComponent, ref } from 'vue';
-import { ArrowLeft, ChevronsLeft, ChevronsRight, LogIn, LogOut, MessageCircle, Mic, Plus, Search, Settings, Store } from 'lucide-vue-next';
+import { ArrowLeft, ChevronsLeft, ChevronsRight, LogIn, LogOut, MessageCircle, Mic, Plus, Search, Settings, Store, UserRound } from 'lucide-vue-next';
 import { assistant, openVoice } from '@/composables/assistant';
 import CartIcon from '@/Components/icons/CartIcon.vue';
 import CallOverlay from '@/Components/CallOverlay.vue';
@@ -24,6 +24,8 @@ const props = defineProps({
     back: { type: String, default: null },
     wide: { type: Boolean, default: false },
     hideMobileHeader: { type: Boolean, default: false },
+    // Signed-out mobile header shows a neutral avatar (→ sign in) instead of the "Sign in" pill (home feed).
+    guestAvatar: { type: Boolean, default: false },
 });
 
 const page = usePage();
@@ -178,14 +180,16 @@ const VoicePanel = defineAsyncComponent(() => import('@/Components/VoicePanel.vu
                         <ArrowLeft :size="20" />
                     </Link>
                     <Link v-if="!title" :href="route('landing')" class="pl-1"><Wordmark size="sm" /></Link>
-                    <h1 v-else class="truncate font-display text-[17px] font-bold">{{ title }}</h1>
-                    <div class="ml-auto flex items-center gap-1">
+                    <h1 v-else class="min-w-0 flex-1 truncate font-display text-[17px] font-bold">{{ title }}</h1>
+                    <div class="ml-auto flex shrink-0 items-center gap-1">
                         <slot name="mobile-actions" />
                         <Link v-if="user" :href="route('messages.index')" class="icon-btn relative" aria-label="Messages"><MessageCircle :size="20" /><span v-if="counts.messages" class="absolute right-0.5 top-0.5 min-w-[16px] rounded-full bg-red-500 px-1 text-center text-[9.5px] font-bold leading-4 text-white">{{ counts.messages > 9 ? '9+' : counts.messages }}</span></Link>
                         <Link v-if="user && counts.cart" :href="route('cart.index')" data-cart-target class="icon-btn relative" aria-label="Cart"><CartIcon :size="20" /><span class="absolute right-0.5 top-0.5 min-w-[16px] rounded-full bg-brand-600 px-1 text-center text-[9.5px] font-bold leading-4 text-white">{{ counts.cart }}</span></Link>
                         <Link v-if="!route().current('search')" :href="route('search')" class="icon-btn" aria-label="Search"><Search :size="20" /></Link>
                         <button v-if="route().current('search')" type="button" class="icon-btn" aria-label="Shop with me by voice" @click="openVoice"><Mic :size="20" /></button>
+                        <slot name="mobile-beside-avatar" />
                         <Link v-if="user" :href="route('profile.show')" aria-label="Profile"><Avatar :src="user.avatar" :initials="user.initials" :size="32" /></Link>
+                        <Link v-else-if="guestAvatar" :href="route('login')" aria-label="Sign in" title="Sign in" class="flex h-8 w-8 items-center justify-center rounded-full bg-ink-100 text-ink-500 ring-2 ring-white transition hover:bg-ink-200 hover:text-ink-700"><UserRound :size="18" /></Link>
                         <Link v-else :href="route('login')" class="btn-sm btn-dark">Sign in</Link>
                     </div>
                 </div>

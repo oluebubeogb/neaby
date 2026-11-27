@@ -225,6 +225,8 @@ class Present
             'state' => $u->state,
             'bio' => $u->bio,
             'email_verified_at' => $u->email_verified_at?->toIso8601String(),
+            // Google-only accounts have no password until they set one.
+            'has_password' => filled($u->getAuthPassword()),
         ];
     }
 

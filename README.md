@@ -277,6 +277,44 @@ and `php artisan storage:link`. Uploads up to 100 MB per request are allowed by 
   resolved settings (password hidden) and the exact SMTP error if sending fails.
 - After changing `MAIL_*` in Coolify, redeploy (config is cached on boot).
 
+## Continue with Google
+
+Sign-in and sign-up pages show **Continue with Google** (Laravel Socialite) once these are set in `.env`:
+
+```
+GOOGLE_CLIENT_ID=xxxxxxxx.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=xxxxxxxx
+GOOGLE_REDIRECT_URI=https://<your-domain>/auth/google/callback
+```
+
+1. Google Cloud Console → *APIs & Services* → **OAuth consent screen**: External, app name `neaby`, support
+   email, authorised domain `<your-domain>`, scopes `openid`, `email`, `profile`. Publish it (In production).
+2. *Credentials* → **Create credentials → OAuth client ID** → *Web application*.
+   - Authorised JavaScript origin: `https://<your-domain>`
+   - Authorised redirect URI: `https://<your-domain>/auth/google/callback` (must equal `GOOGLE_REDIRECT_URI`;
+     add `http://127.0.0.1:8000/auth/google/callback` too for local dev).
+3. Put the client id / secret in the server `.env`, then `php artisan config:clear` (or redeploy).
+
+Behaviour: a known Google account signs in; an existing neaby account with the same (Google-verified) email is
+linked and signed in (its password keeps working); otherwise a verified account is created with a generated
+`@username`. Google-only accounts can add a password later in Settings (no current password needed) and can
+delete their account with the email confirmation link. Suspended accounts and unverified Google emails are refused.
+Without the id/secret the button is hidden and `/auth/google*` returns 404.
+
+## Buyer–seller payments switch (default OFF)
+
+**Admin → Payments → "Process buyer–seller payments on platform"** (stored in the `settings` table).
+
+- **OFF (default, launch mode):** buyers place orders on neaby but are **not charged** for items — no gateway,
+  wallet spend, stock hold, escrow or refunds. Orders are created as `placed` / `payment_status=off_platform`,
+  stock is taken when the order is placed (returned if cancelled), and the buyer's order page says
+  *pay the seller directly* with **Message seller** / WhatsApp buttons. The seller's order page says the buyer
+  pays them directly; they press **Payment received — start processing** and fulfil as usual.
+  `PaymentService::start('order', …)` refuses item payments in this mode.
+- **ON:** the existing checkout (wallet / Monnify / split, holds, refunds) runs unchanged.
+- Always on neaby regardless: promoted/sponsored listings, memberships (Seller Pro, reseller and supplier plans),
+  wallet top-ups and any payment already in progress.
+
 ## Payments: Monnify (production) and the wallet
 
 - **Production = Monnify live** (`PAYMENT_PROVIDER=monnify`, `MONNIFY_BASE_URL=https://api.monnify.com`,
@@ -429,8 +467,11 @@ Every demo email is verified. Example: email `neaby1@beuden.com.ng`, password `n
 
 ## Location, nearby-first and shop photos
 
-- Shoppers tap **Near me** (feed / search). Only then does the browser ask for location; the fix is kept in
-  the session, on the account when signed in, and in `localStorage`. Denied → nothing changes.
+- **Home feed (`/` and `/home`)** has no Near me button: when the device's location is allowed, nearby items
+  show automatically (a fresh fix is used silently; if the browser hasn't decided yet it asks **once per
+  device**). Denied → previously saved coords (if any) are used, otherwise nothing changes.
+- On **Search / Gift / voice**, shoppers tap **Near me**; only then does the browser ask. The fix is kept in
+  the session, on the account when signed in, and in `localStorage`.
 - Search, For You and category listings rank nearby stock first: GPS-pinned stores by real distance, others by
   their city's centre (offline table in `App\Support\NigeriaCities`), then same state, then everything else.
 - Store settings → **Pin my shop's exact location** (GPS, map preview, confirm) and **Shop photos** (live

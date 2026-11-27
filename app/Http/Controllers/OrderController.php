@@ -36,7 +36,7 @@ class OrderController extends Controller
 
         return Inertia::render('Orders/Show', [
             'order' => PresentCommerce::order($order, true),
-            'canCancel' => in_array($order->status, ['pending_payment', 'paid'], true),
+            'canCancel' => in_array($order->status, ['pending_payment', 'paid', 'placed'], true),
             'canConfirm' => in_array($order->status, ['shipped', 'ready_for_pickup', 'delivered'], true),
             'payUrl' => $order->status === 'pending_payment' && $order->transaction?->provider === 'fake'
                 ? route('payments.fake.show', $order->transaction->reference) : null,

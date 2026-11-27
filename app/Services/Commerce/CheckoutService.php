@@ -18,6 +18,7 @@ use App\Services\Payments\PaymentService;
 use App\Services\Wallet\WalletService;
 use App\Support\Notify;
 use App\Support\Present;
+use App\Support\Settings;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -32,6 +33,11 @@ use Throwable;
  * Paying: in-app wallet (full debit when it covers the total), pay on the go
  * (Monnify hosted checkout), or split — the wallet part is HELD, captured only
  * when the gateway remainder is verified paid and released if it fails.
+ *
+ * Off-platform mode (admin setting "Process buyer–seller payments on platform"
+ * OFF — the launch default): orders are placed with NO charge, wallet, hold or
+ * escrow. Stock is taken when the order is placed (put back if it's cancelled)
+ * and the buyer pays the seller directly, arranged in chat / WhatsApp.
  */
 class CheckoutService
 {
@@ -122,10 +128,11 @@ class CheckoutService
             throw ValidationException::withMessages(['cart' => 'Your cart is empty.']);
         }
         $method = $data['delivery_method'];
+        $direct = ! Settings::buyerSellerPaymentsOnPlatform();
         $checkoutRef = PaymentService::newReference('order');
         $minutes = config('neaby.checkout.reservation_minutes', 30);
 
-        $orders = DB::transaction(function () use ($user, $lines, $data, $method, $checkoutRef, $minutes) {
+        $orders = DB::transaction(function () use ($user, $lines, $data, $method, $checkoutRef, $minutes, $direct) {
             $orders = collect();
             foreach ($lines->groupBy(fn ($l) => $l->product->store_id) as $storeLines) {
                 $store = $storeLines->first()->product->store;
@@ -146,8 +153,8 @@ class CheckoutService
                     'buyer_id' => $user->id,
                     'store_id' => $store->id,
                     'seller_id' => $store->user_id,
-                    'status' => 'pending_payment',
-                    'payment_status' => 'pending',
+                    'status' => $direct ? 'placed' : 'pending_payment',
+                    'payment_status' => $direct ? 'off_platform' : 'pending',
                     'subtotal_minor' => $subtotal,
                     'delivery_minor' => $delivery,
                     'total_minor' => $subtotal + $delivery,
@@ -173,7 +180,11 @@ class CheckoutService
                         'qr_code_id' => $l->unitPriceMinor() < $l->product->price_minor ? $l->qr_code_id : null,
                         'discount_minor' => ($l->product->price_minor - $l->unitPriceMinor()) * $l->quantity,
                     ]);
-                    if (! $this->inventory->reserve($l->product, $l->quantity, $order, now()->addMinutes($minutes))) {
+                    // Off-platform: no payment to wait for, so take the stock now (put back on cancel).
+                    $ok = $direct
+                        ? $this->inventory->takeDirect($l->product->id, $l->quantity)
+                        : (bool) $this->inventory->reserve($l->product, $l->quantity, $order, now()->addMinutes($minutes));
+                    if (! $ok) {
                         // Rolls back every hold + order created in this transaction.
                         throw ValidationException::withMessages(['cart' => "Only {$l->product->fresh()->available()} of “{$l->product->title}” left. Update your cart."]);
                     }
@@ -183,6 +194,10 @@ class CheckoutService
 
             return $orders;
         });
+
+        if ($direct) {
+            return $this->placedDirect($user, $orders);
+        }
 
         $total = (int) $orders->sum('total_minor');
         $description = 'neaby order '.$orders->pluck('number')->implode(', ');
@@ -225,6 +240,39 @@ class CheckoutService
         Order::query()->whereIn('id', $orders->pluck('id'))->update(['payment_transaction_id' => $result['transaction']->id]);
 
         return ['orders' => $orders, 'checkout_url' => $result['checkout_url'], 'wallet_minor' => $walletPart, 'paid' => false];
+    }
+
+    /**
+     * Off-platform order placed: nothing is charged on neaby. Tell both sides the buyer
+     * pays the seller directly, record the purchase, clear the cart.
+     */
+    private function placedDirect(User $user, Collection $orders): array
+    {
+        foreach ($orders as $order) {
+            $order->loadMissing(['items', 'store', 'seller']);
+            $order->items->pluck('qr_code_id')->filter()->unique()->each(fn ($id) => QrCode::query()->whereKey($id)->increment('uses'));
+            foreach ($order->items as $item) {
+                ProductEvent::create(['type' => 'purchase', 'product_id' => $item->product_id, 'store_id' => $order->store_id, 'user_id' => $order->buyer_id, 'meta' => ['qty' => $item->quantity, 'payment' => 'off_platform']]);
+            }
+            AuditLog::create(['actor_id' => $user->id, 'action' => 'order.placed_off_platform', 'subject_type' => Order::class, 'subject_id' => $order->id,
+                'meta' => ['total_minor' => (int) $order->total_minor]]);
+            Notify::send($order->seller, new NeabyNotice(
+                "New order {$order->number}",
+                Present::money($order->total_minor).' · '.$order->items->sum('quantity').' item(s). The buyer pays you directly — agree payment in chat, then mark it processing.',
+                route('sell.orders.show', $order), 'order'));
+            Notify::send($order->buyer, new NeabyNotice(
+                "Order {$order->number} placed",
+                'Pay '.$order->store?->name.' directly — message the seller to agree how and when. neaby doesn’t take payment for this order.',
+                route('orders.show', $order), 'order'));
+        }
+
+        if ($cart = Cart::query()->where('user_id', $user->id)->first()) {
+            $cart->items()->whereIn('product_id', $orders->flatMap(fn ($o) => $o->items->pluck('product_id'))->filter())->delete();
+        }
+
+        $url = $orders->count() === 1 ? route('orders.show', $orders->first()) : route('orders.index');
+
+        return ['orders' => $orders, 'checkout_url' => $url, 'wallet_minor' => 0, 'paid' => false, 'direct' => true];
     }
 
     /** Spread the wallet amount over the per-store orders (in order) so refunds know what to put back. */
@@ -358,12 +406,20 @@ class CheckoutService
         DB::transaction(function () use ($order, $actor, $reason) {
             $order = Order::query()->lockForUpdate()->findOrFail($order->id);
             $isBuyer = $actor->id === $order->buyer_id;
-            $allowed = $isBuyer ? ['pending_payment', 'paid'] : ['pending_payment', 'paid', 'processing'];
+            $allowed = $isBuyer ? ['pending_payment', 'paid', 'placed'] : ['pending_payment', 'paid', 'placed', 'processing'];
             if (! in_array($order->status, $allowed, true) && ! $actor->isAdmin()) {
                 throw ValidationException::withMessages(['status' => 'This order can no longer be cancelled.']);
             }
 
-            if ($order->payment_status === 'paid') {
+            if ($order->payment_status === 'off_platform') {
+                // Paid (if at all) outside neaby: nothing to refund here, just return the stock.
+                foreach ($order->items as $i) {
+                    if ($i->product_id) {
+                        $this->inventory->restock($i->product_id, $i->quantity);
+                    }
+                }
+                $order->forceFill(['status' => 'cancelled', 'cancelled_at' => now(), 'cancel_reason' => $reason])->save();
+            } elseif ($order->payment_status === 'paid') {
                 $restock = $order->items->filter(fn ($i) => $i->product_id)->mapWithKeys(fn ($i) => [$i->product_id => $i->quantity])->all();
                 $order->forceFill(['status' => 'cancelled', 'cancelled_at' => now(), 'cancel_reason' => $reason])->save();
                 $this->refund($order, $actor, $reason, $restock);

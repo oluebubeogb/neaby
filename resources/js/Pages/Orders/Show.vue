@@ -1,6 +1,7 @@
 <script setup>
 import { Link, router } from '@inertiajs/vue3';
-import { CheckCircle2, CreditCard, ImageOff, MapPin, Phone, XCircle } from 'lucide-vue-next';
+import { CheckCircle2, CreditCard, HandCoins, ImageOff, MapPin, MessageCircle, Phone, XCircle } from 'lucide-vue-next';
+import { waLink } from '@/composables/wa';
 import AppShell from '@/Layouts/AppShell.vue';
 import SeoHead from '@/Components/SeoHead.vue';
 import OrderStatus from '@/Components/OrderStatus.vue';
@@ -11,13 +12,15 @@ function cancel() {
     if (reason === null) return;
     router.post(route('orders.cancel', props.order.id), { reason }, { preserveScroll: true });
 }
+const messageSeller = () => router.post(route('messages.start'), { store: props.order.store?.id, draft: `Hi! I just placed order #${props.order.number} (${props.order.total}) on neaby. How would you like me to pay?` });
+const whatsapp = () => waLink(props.order.seller_whatsapp, `Hi! I just placed order #${props.order.number} (${props.order.total}) on neaby. How would you like me to pay?`);
 const confirmReceipt = () => confirm('Confirm you received this order?') && router.post(route('orders.confirm', props.order.id), {}, { preserveScroll: true });
 </script>
 
 <template>
     <SeoHead :seo="seo" />
     <AppShell :title="`Order #${order.number}`" :back="route('orders.index')">
-        <div class="mx-auto grid max-w-4xl gap-4 lg:grid-cols-[1fr_300px]">
+        <div class="mx-auto grid max-w-4xl grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
             <div class="grid gap-4">
                 <section class="surface p-5">
                     <div class="flex flex-wrap items-center gap-2"><OrderStatus :status="order.status" :label="order.status_label" /><span class="text-sm text-ink-500">{{ order.created_at }}</span></div>
@@ -33,6 +36,15 @@ const confirmReceipt = () => confirm('Confirm you received this order?') && rout
                         <div class="flex justify-between text-ink-500"><span>{{ order.delivery_method === 'pickup' ? 'Pickup' : 'Delivery' }}</span><span>{{ order.delivery }}</span></div>
                         <div class="flex justify-between font-display text-lg font-extrabold"><span>Total</span><span>{{ order.total }}</span></div>
                     </div>
+                </section>
+                <section v-if="order.off_platform && !seller && order.status !== 'cancelled'" class="surface border border-amber-200 bg-amber-50/70 p-5 text-sm text-amber-900">
+                    <h2 class="flex items-center gap-2 font-display text-base font-bold"><HandCoins :size="18" /> Pay {{ order.store?.name || 'the seller' }} directly</h2>
+                    <p class="mt-1 text-amber-900/80">neaby doesn’t take payment for this order. Message the seller to agree how and when to pay ({{ order.total }}) and how you’ll get your item. The seller updates the order here once it’s on its way.</p>
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        <button class="btn-primary btn-sm" @click="messageSeller"><MessageCircle :size="15" /> Message seller</button>
+                        <a v-if="whatsapp()" :href="whatsapp()" target="_blank" rel="noopener" class="btn-ghost btn-sm">WhatsApp</a>
+                    </div>
+                    <p class="mt-2 text-xs text-amber-900/70">Tip: only pay once you’ve agreed the details, and never share card PINs or OTPs.</p>
                 </section>
                 <section v-if="order.tracking_note || order.cancel_reason || order.refunds?.length" class="surface p-5 text-sm">
                     <p v-if="order.tracking_note"><span class="font-semibold">Seller note:</span> {{ order.tracking_note }}</p>

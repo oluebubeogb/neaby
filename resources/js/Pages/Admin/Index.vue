@@ -15,6 +15,7 @@ defineProps({ stats: Object, recent: Array, reviewRequired: Boolean, seo: Object
             <Link :href="route('admin.products.index')" class="btn-primary"><Clock :size="17" /> Review queue <span v-if="stats.pending" class="rounded-full bg-white/25 px-2 text-xs">{{ stats.pending }}</span></Link>
             <Link :href="route('admin.products.index', { status: 'all' })" class="btn-ghost"><Boxes :size="17" /> All listings</Link>
             <Link :href="route('admin.categories.index')" class="btn-ghost"><Shapes :size="17" /> Categories</Link>
+            <Link :href="route('admin.payments.index')" class="btn-ghost">Payments</Link>
             <Link :href="route('admin.plans.index')" class="btn-ghost">Plans</Link>
             <Link :href="route('admin.analytics')" class="btn-ghost">Analytics</Link>
             <Link :href="route('admin.refunds.index')" class="btn-ghost">Refunds</Link>

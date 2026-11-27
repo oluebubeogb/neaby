@@ -229,6 +229,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/categories', [Admin\CategoryController::class, 'store'])->name('categories.store');
         Route::post('/categories/{category:id}', [Admin\CategoryController::class, 'update'])->name('categories.update');
         Route::post('/stores/{store:id}', [Admin\StoreModerationController::class, 'update'])->name('stores.update');
+        Route::get('/payments', [Admin\CommerceController::class, 'payments'])->name('payments.index');
+        Route::post('/payments', [Admin\CommerceController::class, 'updatePayments'])->name('payments.update');
         Route::get('/plans', [Admin\CommerceController::class, 'plans'])->name('plans.index');
         Route::post('/plans/grant', [Admin\CommerceController::class, 'grant'])->name('plans.grant');
         Route::post('/plans/{plan}', [Admin\CommerceController::class, 'updatePlan'])->name('plans.update');

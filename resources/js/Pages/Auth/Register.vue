@@ -1,6 +1,7 @@
 <script setup>
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AuthLayout from '@/Layouts/AuthLayout.vue';
+import GoogleButton from '@/Components/GoogleButton.vue';
 import InputError from '@/Components/InputError.vue';
 import PasswordInput from '@/Components/PasswordInput.vue';
 import { useAvailability } from '@/composables/availability';
@@ -19,6 +20,8 @@ const submit = () => form.post(route('register'), { onFinish: () => form.reset('
 <template>
     <Head title="Create account" />
     <AuthLayout title="Create your account" subtitle="Free forever to browse. Open a store whenever you're ready.">
+        <GoogleButton label="Continue with Google" />
+
         <form class="space-y-4" @submit.prevent="submit">
             <div>
                 <label for="name" class="label">Full name</label>

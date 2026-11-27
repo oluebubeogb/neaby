@@ -40,7 +40,7 @@ class OrderController extends Controller
 
         return Inertia::render('Sell/Orders/Show', [
             'order' => PresentCommerce::order($order, true),
-            'canCancel' => in_array($order->status, ['paid', 'processing'], true),
+            'canCancel' => in_array($order->status, ['placed', 'paid', 'processing'], true),
             'seo' => $seo,
         ])->withViewData(['seo' => $seo]);
     }

@@ -22,8 +22,8 @@ const remove = (item) => router.delete(route('cart.destroy', item.id), { preserv
     <AppShell title="Cart" :back="route('home')">
         <template #actions><Tip label="Scan a QR code" side="bottom"><button class="icon-btn-lg" aria-label="Scan a QR code" @click="scanning = true"><ScanLine :size="19" /></button></Tip></template>
         <template #mobile-actions><button class="icon-btn" aria-label="Scan a QR code" @click="scanning = true"><ScanLine :size="20" /></button></template>
-        <div v-if="cart.groups.length" class="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[1fr_340px]">
-            <div class="grid gap-4">
+        <div v-if="cart.groups.length" class="mx-auto grid max-w-5xl grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+            <div class="grid min-w-0 grid-cols-1 gap-4">
                 <section v-for="g in cart.groups" :key="g.store.slug" class="surface p-4">
                     <Link :href="route('stores.show', g.store.slug)" class="font-display text-[15px] font-bold hover:text-brand-700">{{ g.store.name }}</Link>
                     <div class="mt-3 divide-y divide-ink-100">
@@ -43,7 +43,7 @@ const remove = (item) => router.delete(route('cart.destroy', item.id), { preserv
                                     <span v-if="i.discount" class="inline-flex items-center gap-0.5 rounded-full bg-brand-100 px-2 py-0.5 text-[11px] font-bold text-brand-800"><Tag :size="11" /> {{ i.discount }}</span>
                                 </div>
                                 <p v-if="!i.ok" class="mt-1 inline-flex items-center gap-1 text-xs font-medium text-red-600"><AlertTriangle :size="12" /> {{ i.available ? `Only ${i.available} available` : 'Not available for checkout' }}</p>
-                                <div class="mt-2 flex items-center gap-2">
+                                <div class="mt-2 flex flex-wrap items-center gap-2">
                                     <QtyStepper small :model-value="i.quantity" :max="Math.max(i.available || 0, 1)" @change="(n) => n !== i.quantity && setQty(i, n)" />
                                     <span class="ml-auto text-sm font-semibold">{{ i.line_total }}</span>
                                     <button class="icon-btn h-8 w-8 text-red-600" aria-label="Remove" @click="remove(i)"><Trash2 :size="14" /></button>

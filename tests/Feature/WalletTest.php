@@ -12,12 +12,20 @@ use App\Models\WalletHold;
 use App\Services\Commerce\CheckoutService;
 use App\Services\Payments\PaymentService;
 use App\Services\Wallet\WalletService;
+use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class WalletTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // These cover the on-platform checkout, which is off by default (Admin → Payments).
+        Settings::set(Settings::BUYER_SELLER_PAYMENTS, true);
+    }
 
     private function topUp(User $buyer, int $naira): PaymentTransaction
     {
