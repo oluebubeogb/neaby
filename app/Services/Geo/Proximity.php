@@ -83,10 +83,14 @@ class Proximity
      *
      * @return array{0: string, 1: array}
      */
-    public static function tierSql(Near $near, string $storeAlias = 'geo_store'): array
+    public static function tierSql(Near $near, string $storeAlias = 'geo_store', bool $productFallback = true): array
     {
-        $cityExpr = "lower(coalesce({$storeAlias}.city, products.city, ''))";
-        $stateExpr = "lower(coalesce({$storeAlias}.state, products.state, ''))";
+        $cityExpr = $productFallback
+            ? "lower(coalesce({$storeAlias}.city, products.city, ''))"
+            : "lower(coalesce({$storeAlias}.city, ''))";
+        $stateExpr = $productFallback
+            ? "lower(coalesce({$storeAlias}.state, products.state, ''))"
+            : "lower(coalesce({$storeAlias}.state, ''))";
         $branches = [];
         $bindings = [];
 

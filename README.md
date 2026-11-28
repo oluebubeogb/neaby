@@ -470,8 +470,11 @@ Every demo email is verified. Example: email `neaby1@beuden.com.ng`, password `n
 - **Home feed (`/` and `/home`)** has no Near me button: when the device's location is allowed, nearby items
   show automatically (a fresh fix is used silently; if the browser hasn't decided yet it asks **once per
   device**). Denied → previously saved coords (if any) are used, otherwise nothing changes.
-- On **Search / Gift / voice**, shoppers tap **Near me**; only then does the browser ask. The fix is kept in
-  the session, on the account when signed in, and in `localStorage`.
+- **Search results** also have no Near me button: if location is already on (or the browser allows it),
+  Best match blends relevance with distance so close, relevant items lead — a far weaker match never
+  ranks above a closer, better one. Without a location, ranking is the usual text relevance (then freshness).
+  Gift and voice still have a Near me control. The fix is kept in the session, on the account when signed in,
+  and in `localStorage`.
 - Search, For You and category listings rank nearby stock first: GPS-pinned stores by real distance, others by
   their city's centre (offline table in `App\Support\NigeriaCities`), then same state, then everything else.
 - Store settings → **Pin my shop's exact location** (GPS, map preview, confirm) and **Shop photos** (live

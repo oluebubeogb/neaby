@@ -7,9 +7,10 @@ import { computed, ref } from 'vue';
 import { router, usePage } from '@inertiajs/vue3';
 import { Loader2, Plane, X } from 'lucide-vue-next';
 import Modal from '@/Components/Modal.vue';
+import Tip from '@/Components/Tip.vue';
 import { getJson, postJson, xsrf } from '@/composables/http';
 
-defineProps({ dark: Boolean });
+const props = defineProps({ dark: Boolean, compact: Boolean });
 const page = usePage();
 const trip = computed(() => (page.props.near?.trip ? page.props.near : null));
 const open = ref(false);
@@ -48,12 +49,21 @@ async function clear() {
 </script>
 
 <template>
-    <div v-if="trip" class="inline-flex items-center gap-1 rounded-full py-1 pl-3 pr-1 text-xs font-semibold" :class="dark ? 'bg-white/10 text-white ring-1 ring-white/15' : 'bg-sky-50 text-sky-800 ring-1 ring-sky-100'">
-        <Plane :size="13" />
-        <span class="max-w-[9rem] truncate">Trip: {{ trip.city || trip.state }}</span>
-        <button class="flex h-6 w-6 items-center justify-center rounded-full transition hover:bg-sky-100" aria-label="End trip" title="End trip — back to near me" @click="clear"><X :size="13" /></button>
+    <div v-if="trip" class="inline-flex shrink-0 items-center gap-0.5 rounded-full py-1 text-xs font-semibold" :class="[dark ? 'bg-white/10 text-white ring-1 ring-white/15' : 'bg-sky-50 text-sky-800 ring-1 ring-sky-100', compact ? 'pl-1 pr-0.5 md:pl-3 md:pr-1' : 'pl-3 pr-1']">
+        <Tip :label="'Trip: ' + (trip.city || trip.state)" side="bottom" press>
+            <span class="inline-flex items-center gap-1 px-1.5 md:px-0">
+                <Plane :size="13" />
+                <span class="max-w-[9rem] truncate" :class="compact ? 'hidden md:inline' : ''">Trip: {{ trip.city || trip.state }}</span>
+            </span>
+        </Tip>
+        <button class="flex h-6 w-6 items-center justify-center rounded-full transition hover:bg-sky-100" aria-label="End trip" title="End trip" @click="clear"><X :size="13" /></button>
     </div>
-    <button v-else type="button" class="chip" @click="show"><Plane :size="15" class="text-sky-600" /> Trip</button>
+    <Tip v-else label="Trip" side="bottom" :press="compact">
+        <button type="button" class="chip" :class="compact ? 'px-2.5 md:px-3.5' : ''" aria-label="Trip" @click="show">
+            <Plane :size="15" class="text-sky-600" />
+            <span :class="compact ? 'hidden md:inline' : ''">Trip</span>
+        </button>
+    </Tip>
 
     <Modal :show="open" max-width="md" @close="open = false">
         <form class="p-5" @submit.prevent="save">

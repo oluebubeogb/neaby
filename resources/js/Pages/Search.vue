@@ -1,6 +1,6 @@
 <script setup>
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { computed, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { Search, SlidersHorizontal, X, PackageSearch, ScanLine, Mic, Gift, Wallet, Sparkles, Loader2, Camera } from 'lucide-vue-next';
 import PhotoSearchButton from '@/Components/PhotoSearchButton.vue';
 import TripPicker from '@/Components/TripPicker.vue';
@@ -16,7 +16,7 @@ import ProductGrid from '@/Components/ProductGrid.vue';
 import StoreChip from '@/Components/StoreChip.vue';
 import EmptyState from '@/Components/EmptyState.vue';
 import Pager from '@/Components/Pager.vue';
-import NearMe from '@/Components/NearMe.vue';
+import { autoLocate } from '@/composables/location';
 
 const props = defineProps({ filters: Object, results: Object, stores: Array, states: Array, nearby: Boolean, seo: Object, understood: Object, wallet: Object });
 
@@ -55,6 +55,7 @@ function toggleBalance() {
 
 // Photo match / "What can I get?" results (JSON, shown in place of the normal grid).
 const page = usePage();
+onMounted(() => autoLocate(page.props.near));
 const panel = ref(null); // { kind, title, preview?, items, message, loading }
 function photoStart({ preview }) { panel.value = { kind: 'photo', title: 'Photo matches', preview, items: [], loading: true, message: null }; }
 function photoDone(res) {
@@ -96,15 +97,38 @@ async function whatCanIGet() {
                 </button>
                 <button class="btn-primary hidden rounded-full px-6 sm:inline-flex">Search</button>
             </div>
-            <!-- Shopper helpers: each one only runs when tapped. -->
-            <div class="no-scrollbar -mx-3 mt-2.5 flex gap-2 overflow-x-auto px-3 pb-0.5 sm:-mx-4 sm:px-4 md:mx-0 md:px-0">
-                <button v-if="wallet" type="button" class="chip" :class="filters.under_balance && 'chip-active'" @click="toggleBalance">
+            <!-- Wallet helpers can wrap; Gift / Trip / Shop with me stay on one line with the sort filter. -->
+            <div v-if="wallet" class="mt-2.5 flex flex-wrap gap-2">
+                <button type="button" class="chip" :class="filters.under_balance && 'chip-active'" @click="toggleBalance">
                     <Wallet :size="15" :class="filters.under_balance ? '' : 'text-brand-600'" /> Under my balance · {{ wallet.available }}
                 </button>
-                <button v-if="wallet && wallet.available_minor > 0" type="button" class="chip" @click="whatCanIGet"><Sparkles :size="15" class="text-brand-600" /> What can I get?</button>
-                <Link :href="route('gift')" class="chip"><Gift :size="15" class="text-rose-500" /> Gift ideas</Link>
-                <TripPicker />
-                <button type="button" class="chip" @click="openVoice"><Mic :size="15" class="text-brand-600" /> Shop with me</button>
+                <button v-if="wallet.available_minor > 0" type="button" class="chip" @click="whatCanIGet"><Sparkles :size="15" class="text-brand-600" /> What can I get?</button>
+            </div>
+            <div class="mt-2.5 flex min-w-0 items-center gap-2">
+                <div class="flex min-w-0 shrink-0 items-center gap-2">
+                    <Tip label="Gift ideas" side="bottom" press>
+                        <Link :href="route('gift')" class="chip px-2.5 md:px-3.5" aria-label="Gift ideas">
+                            <Gift :size="15" class="text-rose-500" />
+                            <span class="hidden md:inline">Gift ideas</span>
+                        </Link>
+                    </Tip>
+                    <TripPicker compact />
+                    <Tip label="Shop with me" side="bottom" press>
+                        <button type="button" class="chip px-2.5 md:px-3.5" aria-label="Shop with me" @click="openVoice">
+                            <Mic :size="15" class="text-brand-600" />
+                            <span class="hidden md:inline">Shop with me</span>
+                        </button>
+                    </Tip>
+                </div>
+                <select
+                    v-if="results && !panel"
+                    v-model="f.sort"
+                    class="ml-auto min-w-0 max-w-[11.5rem] shrink-0 rounded-full border-ink-200 bg-white py-2 pl-2.5 pr-7 text-xs font-medium focus:border-brand-400 focus:ring-brand-100 sm:max-w-none sm:pl-3 sm:pr-8 sm:text-sm"
+                    aria-label="Sort results"
+                    @change="apply()"
+                >
+                    <option v-for="(label, key) in sorts" :key="key" :value="key">{{ label }}</option>
+                </select>
             </div>
         </form>
 
@@ -172,7 +196,6 @@ async function whatCanIGet() {
                             <h2 class="section-title">{{ panel.title }}</h2>
                             <p class="text-xs text-ink-500"><template v-if="panel.loading">Looking through stock nearby…</template><template v-else-if="panel.items.length">{{ panel.items.length }} in stock{{ $page.props.near ? ', nearest first' : '' }}</template></p>
                         </div>
-                        <NearMe />
                         <button type="button" class="icon-btn" aria-label="Close" @click="panel = null"><X :size="18" /></button>
                     </div>
                     <div v-if="panel.loading" class="flex h-40 items-center justify-center"><Loader2 :size="26" class="animate-spin text-brand-500" /></div>
@@ -189,24 +212,16 @@ async function whatCanIGet() {
                         <Sparkles :size="15" class="shrink-0 text-brand-600" />
                         <span class="font-medium text-ink-700">Showing</span>
                         <span v-for="c in understood.chips" :key="c" class="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-brand-800 ring-1 ring-brand-100">{{ c }}</span>
-                        <NearMe v-if="understood.ask_location" />
                         <button type="button" class="ml-auto text-xs font-semibold text-brand-700 hover:underline" @click="searchExactly">Search exactly “{{ understood.original }}”</button>
                     </div>
 
-                    <div v-if="stores.length" class="mb-6">
-                        <h2 class="section-title mb-3">Stores</h2>
+                    <div v-if="stores.length" class="mb-6" aria-label="Stores">
                         <div class="no-scrollbar -mx-3 flex gap-3 overflow-x-auto px-3 pb-2 sm:-mx-4 sm:px-4 md:mx-0 md:px-0">
                             <StoreChip v-for="s in stores" :key="s.id" :store="s" />
                         </div>
                     </div>
 
-                    <div class="mb-4 flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
-                        <p class="mr-auto min-w-0 text-sm text-ink-500"><span class="font-semibold text-ink-900">{{ results.total }}</span> {{ results.total === 1 ? 'result' : 'results' }}<template v-if="filters.q"> for “{{ filters.q }}”</template></p>
-                        <NearMe class="ml-auto" />
-                        <select v-model="f.sort" class="max-w-full rounded-full border-ink-200 bg-white py-2 pl-3 pr-8 text-sm font-medium focus:border-brand-400 focus:ring-brand-100" @change="apply()">
-                            <option v-for="(label, key) in sorts" :key="key" :value="key">{{ label }}</option>
-                        </select>
-                    </div>
+                    <p class="mb-4 min-w-0 text-sm text-ink-500"><span class="font-semibold text-ink-900">{{ results.total }}</span> {{ results.total === 1 ? 'result' : 'results' }}<template v-if="filters.q"> for “{{ filters.q }}”</template></p>
 
                     <ProductGrid v-if="results.data.length" :products="results.data" dense />
                     <EmptyState v-else title="No matches yet" body="Try fewer words, a different spelling, or clear some filters." color="#0891b2">

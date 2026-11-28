@@ -71,7 +71,7 @@ class SearchController extends Controller
                 'next_page_url' => $products->nextPageUrl(),
                 'prev_page_url' => $products->previousPageUrl(),
             ] : null,
-            'stores' => $q !== '' ? $search->stores($understood['terms'] ?? $q)->map(fn ($s) => Present::storeCard($s)) : [],
+            'stores' => $q !== '' ? $search->stores($understood['terms'] ?? $q, 8, $f['near'])->map(fn ($s) => Present::storeCard($s)) : [],
             'states' => NigeriaStates::all(),
             'nearby' => (bool) $f['near'],
             'seo' => $seo,

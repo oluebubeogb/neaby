@@ -90,4 +90,54 @@ class SearchTest extends TestCase
         $feed = app(\App\Services\Feed\ForYouFeed::class)->page(null, null, 1, 24, null, new Near(5.5250, 7.4922, 'Umuahia', 'Abia'));
         $this->assertSame('Vanilla perfume', $feed['items']->first()->title);
     }
+
+    public function test_close_relevant_results_lead_a_far_weaker_match(): void
+    {
+        $close = $this->store('Umuahia Feet', 'Umuahia', 'Abia', [5.5300, 7.4900]);
+        $far = $this->store('Lagos Feet', 'Lagos', 'Lagos');
+        $this->product($close, 'Black leather shoes', ageHours: 40);
+        $this->product($far, 'Running shoes', ageHours: 1); // fresher, but only one of the two words
+
+        $this->assertSame(
+            'Black leather shoes',
+            $this->getJson(route('search.json', ['q' => 'leather shoes']))->json('items.0.title'),
+            'without a location, the stronger text match still leads',
+        );
+
+        $this->postJson(route('location.store'), ['lat' => 5.5250, 'lng' => 7.4922])->assertOk();
+        $titles = collect($this->getJson(route('search.json', ['q' => 'leather shoes']))->assertOk()->json('items'))->pluck('title')->all();
+        $this->assertSame(['Black leather shoes', 'Running shoes'], $titles);
+    }
+
+    public function test_a_better_text_match_still_beats_a_closer_weaker_one(): void
+    {
+        $close = $this->store('Umuahia Feet', 'Umuahia', 'Abia', [5.5300, 7.4900]);
+        $far = $this->store('Lagos Feet', 'Lagos', 'Lagos');
+        $this->product($close, 'Running shoes', ageHours: 1);
+        $this->product($far, 'Black leather shoes', ageHours: 50);
+
+        $this->postJson(route('location.store'), ['lat' => 5.5250, 'lng' => 7.4922])->assertOk();
+        $titles = collect($this->getJson(route('search.json', ['q' => 'leather shoes']))->assertOk()->json('items'))->pluck('title')->all();
+        $this->assertSame(['Black leather shoes', 'Running shoes'], $titles, 'distance must not promote a weaker match over a better one');
+    }
+
+    public function test_explicit_sorts_do_not_use_the_nearby_blend(): void
+    {
+        $close = $this->store('Umuahia Feet', 'Umuahia', 'Abia', [5.5300, 7.4900]);
+        $far = $this->store('Lagos Feet', 'Lagos', 'Lagos');
+        $this->product($close, 'Umuahia trainers', ageHours: 80); // closer, but older
+        $this->product($far, 'Lagos trainers', ageHours: 1);      // farther, but newest
+
+        $this->postJson(route('location.store'), ['lat' => 5.5250, 'lng' => 7.4922])->assertOk();
+        $this->assertSame(
+            'Umuahia trainers',
+            $this->getJson(route('search.json', ['q' => 'trainers']))->json('items.0.title'),
+            'Best match with a location prefers the closer store',
+        );
+        $this->assertSame(
+            'Lagos trainers',
+            $this->getJson(route('search.json', ['q' => 'trainers', 'sort' => 'newest']))->json('items.0.title'),
+            'Newest ignores distance',
+        );
+    }
 }

@@ -15,8 +15,11 @@ use Illuminate\Support\Facades\DB;
 /**
  * Multi-word catalogue search. The query is split into tokens (SearchTerms) and
  * a product matches when ANY token matches — "hairs shoes" returns hair products
- * AND shoe products. Products matching more tokens rank first, then (when the
- * shopper shared a location) nearer stores, then Postgres ts_rank, then freshness.
+ * AND shoe products. Best match ranks by a blended score when the shopper has a
+ * location: stronger text matches always beat weaker ones, and equally relevant
+ * items are ordered nearest first — so a close, relevant result leads, and a far
+ * weaker match never sits above it. Without a location, ranking is text match,
+ * then Postgres ts_rank, then freshness.
  *
  * Postgres: per-token english prefix tsquery on the weighted search_vector, plus
  * ILIKE on the title / store / category as a partial-word safety net.
@@ -46,12 +49,14 @@ class CatalogueSearch
             ->with(['cover', 'store:'.Present::STORE_CARD_COLUMNS, 'category:id,name,slug'])
             ->select('products.*');
 
+        $sum = null;
+        $condBindings = [];
         if ($tokens) {
             [$conds, $condBindings] = $this->tokenConditions($tokens, $pg);
             $query->whereRaw('('.implode(' OR ', $conds).')', array_merge(...$condBindings));
             if ($sort === 'relevance') {
                 $sum = implode(' + ', array_map(fn ($c) => "(CASE WHEN {$c} THEN 1 ELSE 0 END)", $conds));
-                $query->selectRaw("({$sum}) as match_count", array_merge(...$condBindings))->orderByDesc('match_count');
+                $query->selectRaw("({$sum}) as match_count", array_merge(...$condBindings));
             }
         }
 
@@ -60,8 +65,18 @@ class CatalogueSearch
             $query->leftJoin('stores as '.self::STORE_ALIAS, self::STORE_ALIAS.'.id', '=', 'products.store_id')
                 ->selectRaw("{$tierSql} as proximity_tier", $tierBindings);
             if ($sort === 'relevance') {
-                $query->orderBy('proximity_tier');
+                // One blended score: each extra matched token outweighs every distance
+                // tier, so a better text match still wins; equal matches go nearest first.
+                if ($sum !== null) {
+                    $span = Proximity::UNKNOWN + 1;
+                    $query->selectRaw("(({$sum}) * {$span} - ({$tierSql})) as nearby_score", array_merge(array_merge(...$condBindings), $tierBindings))
+                        ->orderByDesc('nearby_score');
+                } else {
+                    $query->orderBy('proximity_tier');
+                }
             }
+        } elseif ($sum !== null) {
+            $query->orderByDesc('match_count');
         }
 
         if ($tokens && $pg && $sort === 'relevance') {
@@ -130,7 +145,7 @@ class CatalogueSearch
         return mb_strlen($stem) > 4 && str_ends_with($stem, 'y') ? mb_substr($stem, 0, -1) : $stem;
     }
 
-    public function stores(string $q, int $limit = 8): Collection
+    public function stores(string $q, int $limit = 8, ?Near $near = null): Collection
     {
         $tokens = SearchTerms::tokens($q);
         if (! $tokens) {
@@ -147,14 +162,22 @@ class CatalogueSearch
         }
         $sum = implode(' + ', array_map(fn ($c) => "(CASE WHEN {$c} THEN 1 ELSE 0 END)", $conds));
 
-        return Store::query()->active()
+        $query = Store::query()->active()
             ->select('stores.*')
             ->whereRaw('('.implode(' OR ', $conds).')', array_merge(...$bindings))
             ->selectRaw("({$sum}) as match_count", array_merge(...$bindings))
-            ->withCount(['products' => fn ($p) => $p->where('status', 'published')])
-            ->orderByDesc('match_count')
-            ->orderByDesc('products_count')
-            ->limit($limit)
-            ->get();
+            ->withCount(['products' => fn ($p) => $p->where('status', 'published')]);
+
+        if ($near) {
+            [$tierSql, $tierBindings] = Proximity::tierSql($near, 'stores', false);
+            $span = Proximity::UNKNOWN + 1;
+            $query->selectRaw("{$tierSql} as proximity_tier", $tierBindings)
+                ->selectRaw("(({$sum}) * {$span} - ({$tierSql})) as nearby_score", array_merge(array_merge(...$bindings), $tierBindings))
+                ->orderByDesc('nearby_score');
+        } else {
+            $query->orderByDesc('match_count');
+        }
+
+        return $query->orderByDesc('products_count')->limit($limit)->get();
     }
 }

@@ -43,7 +43,7 @@ export async function enableLocation() {
     try {
         const pos = await position();
         await send(Number(pos.coords.latitude.toFixed(5)), Number(pos.coords.longitude.toFixed(5)));
-        router.reload({ reset: ['feed'] });
+        router.reload({ reset: ['feed', 'results', 'stores', 'nearby'] });
     } catch (e) {
         nearState.error = e?.code === 1 ? 'denied' : 'unavailable';
     } finally {
@@ -56,7 +56,7 @@ export async function disableLocation() {
     try {
         await fetch(route('location.destroy'), { method: 'DELETE', credentials: 'same-origin', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf(), 'X-Requested-With': 'XMLHttpRequest' } });
     } catch (_) {}
-    router.reload({ reset: ['feed'] });
+    router.reload({ reset: ['feed', 'results', 'stores', 'nearby'] });
 }
 
 /**
@@ -76,10 +76,10 @@ export async function syncLocation(serverNear) {
         if (granted && Date.now() - (s.at || 0) > REFRESH_MS) {
             const pos = await position({ timeout: 8000 });
             await send(Number(pos.coords.latitude.toFixed(5)), Number(pos.coords.longitude.toFixed(5)));
-            router.reload({ reset: ['feed'] });
+            router.reload({ reset: ['feed', 'results', 'stores', 'nearby'] });
         } else if (!serverNear?.precise) {
             await send(s.lat, s.lng);
-            router.reload({ reset: ['feed'] });
+            router.reload({ reset: ['feed', 'results', 'stores', 'nearby'] });
         }
     } catch (_) { /* stay quiet */ }
 }
@@ -113,11 +113,11 @@ export async function autoLocate(serverNear) {
     try {
         const pos = await position({ timeout: 10000 });
         await send(Number(pos.coords.latitude.toFixed(5)), Number(pos.coords.longitude.toFixed(5)));
-        router.reload({ reset: ['feed'] });
+        router.reload({ reset: ['feed', 'results', 'stores', 'nearby'] });
     } catch (e) {
         nearState.error = e?.code === 1 ? 'denied' : 'unavailable';
         if (s && !serverNear?.precise) {
-            try { await send(s.lat, s.lng); router.reload({ reset: ['feed'] }); } catch (_) {}
+            try { await send(s.lat, s.lng); router.reload({ reset: ['feed', 'results', 'stores', 'nearby'] }); } catch (_) {}
         }
     } finally {
         nearState.busy = false;
