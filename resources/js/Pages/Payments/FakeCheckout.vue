@@ -1,5 +1,5 @@
 <script setup>
-import { router } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { FlaskConical, ShieldCheck } from 'lucide-vue-next';
 import SeoHead from '@/Components/SeoHead.vue';
@@ -15,7 +15,7 @@ const go = (outcome) => { busy.value = true; router.post(route('payments.fake.co
     <div class="flex min-h-screen flex-col items-center justify-center bg-ink-50 p-4">
         <div class="mb-4 inline-flex items-center gap-2 rounded-full bg-amber-100 px-4 py-1.5 text-sm font-bold text-amber-900"><FlaskConical :size="16" /> TEST MODE — no real money moves</div>
         <div class="surface w-full max-w-sm p-6 text-center">
-            <Wordmark size="md" class="mx-auto" />
+            <Link :href="route('landing')" aria-label="neaby home" class="inline-flex justify-center"><Wordmark size="md" class="mx-auto" /></Link>
             <p class="mt-4 text-sm text-ink-500">{{ payment.description }}</p>
             <div class="mt-2 font-display text-3xl font-extrabold">{{ payment.amount }}</div>
             <div class="mt-1 text-xs text-ink-400">Ref {{ payment.reference }}</div>

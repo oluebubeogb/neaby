@@ -27,7 +27,7 @@ const features = [
 
         <header class="pt-safe relative z-10">
             <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 md:h-20 lg:px-8">
-                <Wordmark size="md" />
+                <Link :href="route('landing')" aria-label="neaby home"><Wordmark size="md" /></Link>
                 <nav class="flex items-center gap-1 sm:gap-2">
                     <Link :href="route('home')" class="btn hidden text-ink-600 hover:text-ink-900 sm:inline-flex">Explore</Link>
                     <Link :href="route('login')" class="btn text-ink-700 hover:text-ink-900">Sign in</Link>
@@ -112,7 +112,7 @@ const features = [
 
         <footer class="relative z-10 border-t border-ink-200/70 bg-white/60 backdrop-blur">
             <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-6 text-sm text-ink-500 sm:flex-row sm:px-6 lg:px-8">
-                <Wordmark size="sm" />
+                <Link :href="route('landing')" aria-label="neaby home"><Wordmark size="sm" /></Link>
                 <div class="flex gap-5">
                     <Link :href="route('categories.index')" class="hover:text-ink-900">Categories</Link>
                     <Link :href="route('search')" class="hover:text-ink-900">Search</Link>

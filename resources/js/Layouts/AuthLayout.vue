@@ -32,7 +32,7 @@ defineProps({
         </div>
 
         <section class="relative z-10 hidden flex-col p-12 pr-20 text-white lg:flex">
-            <Link :href="route('landing')" class="relative self-start"><Wordmark tone="white" size="lg" /></Link>
+            <Link :href="route('landing')" class="relative self-start" aria-label="neaby home"><Wordmark tone="white" size="lg" /></Link>
             <div class="flex flex-1 items-center">
                 <AuthShowcase />
             </div>
@@ -49,7 +49,7 @@ defineProps({
 
         <section class="relative z-10 flex flex-col px-5 pb-10 pt-safe sm:px-8">
             <div class="flex h-16 items-center lg:hidden">
-                <Link :href="route('landing')"><Wordmark size="md" /></Link>
+                <Link :href="route('landing')" aria-label="neaby home"><Wordmark size="md" /></Link>
             </div>
             <div class="m-auto w-full max-w-[26rem] py-8">
                 <div class="surface p-6 sm:p-8">

@@ -1,10 +1,9 @@
-import { Home, Search, PlusCircle, Bell, UserRound, LayoutGrid, ShieldCheck, Heart, Package, Repeat2, Crown, MessageCircle, Wallet } from 'lucide-vue-next';
+import { Search, PlusCircle, Bell, UserRound, LayoutGrid, ShieldCheck, Heart, Package, Repeat2, Crown, MessageCircle, Wallet } from 'lucide-vue-next';
 import CartIcon from '@/Components/icons/CartIcon.vue';
 
-/** Primary destinations — the same five everywhere, presented per breakpoint. */
+/** Primary destinations — Search, Sell, Inbox, Profile. Home is the logo/wordmark, which already links to `/` and `/home`. */
 export function primaryNav(user, counts = {}) {
     return [
-        { key: 'home', label: 'Home', icon: Home, href: route('landing'), match: ['landing', 'home'] },
         { key: 'search', label: 'Search', icon: Search, href: route('search'), match: ['search', 'categories.*'] },
         { key: 'sell', label: 'Sell', icon: PlusCircle, href: route('sell.dashboard'), match: ['sell.*'], primary: true },
         { key: 'inbox', label: 'Inbox', icon: Bell, href: route('inbox'), match: ['inbox'], badge: counts?.unread || 0 },

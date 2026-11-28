@@ -32,6 +32,15 @@ const page = usePage();
 const user = computed(() => page.props.auth?.user);
 const counts = computed(() => page.props.counts || {});
 const nav = computed(() => primaryNav(user.value, counts.value));
+const sellItem = computed(() => nav.value.find((i) => i.primary));
+const navLeft = computed(() => {
+    const i = nav.value.findIndex((x) => x.primary);
+    return i === -1 ? nav.value : nav.value.slice(0, i);
+});
+const navRight = computed(() => {
+    const i = nav.value.findIndex((x) => x.primary);
+    return i === -1 ? [] : nav.value.slice(i + 1);
+});
 const extra = computed(() => secondaryNav(user.value, counts.value, page.props.features || {}, page.props.entitlements || []));
 const categories = computed(() => page.props.categories || []);
 const { collapsed, toggle } = useSidebar();
@@ -179,7 +188,7 @@ const VoicePanel = defineAsyncComponent(() => import('@/Components/VoicePanel.vu
                     <Link v-if="back" :href="back" class="icon-btn -ml-1" aria-label="Back">
                         <ArrowLeft :size="20" />
                     </Link>
-                    <Link v-if="!title" :href="route('landing')" class="pl-1"><Wordmark size="sm" /></Link>
+                    <Link v-if="!title" :href="route('landing')" class="pl-1" aria-label="neaby home"><Wordmark size="sm" /></Link>
                     <h1 v-else class="min-w-0 flex-1 truncate font-display text-[17px] font-bold">{{ title }}</h1>
                     <div class="ml-auto flex shrink-0 items-center gap-1">
                         <slot name="mobile-actions" />
@@ -213,30 +222,54 @@ const VoicePanel = defineAsyncComponent(() => import('@/Components/VoicePanel.vu
         </div>
 
         <!-- ───────── Mobile bottom nav ───────── -->
+        <!-- Home is the logo in the top bar. Equal left/right flex keeps the raised Sell button centred. -->
         <nav class="glass pb-safe fixed inset-x-0 bottom-0 z-40 border-t md:hidden" aria-label="Primary">
-            <div class="mx-auto grid h-16 max-w-lg grid-cols-5 items-center px-2">
-                <Link
-                    v-for="item in nav"
-                    :key="item.key"
-                    :href="item.href"
-                    class="flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-semibold"
-                    :class="isActive(item) ? 'text-brand-700' : 'text-ink-500'"
-                    :aria-current="isActive(item) ? 'page' : undefined"
-                >
-                    <template v-if="item.primary">
-                        <span class="-mt-7 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-brand-600 text-white shadow-glow ring-4 ring-white transition active:scale-95">
-                            <Plus :size="26" :stroke-width="2.6" />
-                        </span>
-                        <span class="mt-0.5" :class="isActive(item) ? 'text-brand-700' : 'text-ink-600'">Sell</span>
-                    </template>
-                    <template v-else>
+            <div class="relative mx-auto flex h-16 max-w-lg items-center px-1">
+                <div class="flex min-w-0 flex-1 items-center justify-evenly">
+                    <Link
+                        v-for="item in navLeft"
+                        :key="item.key"
+                        :href="item.href"
+                        class="flex min-w-0 flex-col items-center justify-center gap-0.5 text-[10.5px] font-semibold"
+                        :class="isActive(item) ? 'text-brand-700' : 'text-ink-500'"
+                        :aria-current="isActive(item) ? 'page' : undefined"
+                    >
                         <span class="relative flex h-8 w-14 items-center justify-center rounded-full transition" :class="isActive(item) ? 'bg-brand-50' : ''">
                             <component :is="item.icon" :size="21" :stroke-width="isActive(item) ? 2.5 : 2" />
                             <span v-if="item.badge" class="absolute right-2 top-0 min-w-[16px] rounded-full bg-red-500 px-1 text-center text-[9.5px] font-bold leading-4 text-white">{{ item.badge > 9 ? '9+' : item.badge }}</span>
                         </span>
                         {{ item.label }}
-                    </template>
+                    </Link>
+                </div>
+                <Link
+                    v-if="sellItem"
+                    :href="sellItem.href"
+                    class="flex w-16 shrink-0 flex-col items-center justify-center gap-0.5 text-[10.5px] font-semibold"
+                    :class="isActive(sellItem) ? 'text-brand-700' : 'text-ink-500'"
+                    :aria-current="isActive(sellItem) ? 'page' : undefined"
+                    aria-label="Sell"
+                >
+                    <span class="-mt-7 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-brand-600 text-white shadow-glow ring-4 ring-white transition active:scale-95">
+                        <Plus :size="26" :stroke-width="2.6" />
+                    </span>
+                    <span class="mt-0.5" :class="isActive(sellItem) ? 'text-brand-700' : 'text-ink-600'">Sell</span>
                 </Link>
+                <div class="flex min-w-0 flex-1 items-center justify-evenly">
+                    <Link
+                        v-for="item in navRight"
+                        :key="item.key"
+                        :href="item.href"
+                        class="flex min-w-0 flex-col items-center justify-center gap-0.5 text-[10.5px] font-semibold"
+                        :class="isActive(item) ? 'text-brand-700' : 'text-ink-500'"
+                        :aria-current="isActive(item) ? 'page' : undefined"
+                    >
+                        <span class="relative flex h-8 w-14 items-center justify-center rounded-full transition" :class="isActive(item) ? 'bg-brand-50' : ''">
+                            <component :is="item.icon" :size="21" :stroke-width="isActive(item) ? 2.5 : 2" />
+                            <span v-if="item.badge" class="absolute right-2 top-0 min-w-[16px] rounded-full bg-red-500 px-1 text-center text-[9.5px] font-bold leading-4 text-white">{{ item.badge > 9 ? '9+' : item.badge }}</span>
+                        </span>
+                        {{ item.label }}
+                    </Link>
+                </div>
             </div>
         </nav>
 
